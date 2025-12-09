@@ -16,7 +16,7 @@
         /* Palet Warna: Dark Blue (#0D324D) dan Soft Purple (#7F5A83) */
         body { 
             font-family: 'Poppins', sans-serif; 
-            background: linear-gradient(135deg, #f0f4f8 0%, #e0e7ee 100%); 
+            background: linear-gradient(135deg,#f0f4f8 0%, #e0e7ee 100%); 
         }
         .bg-custom-gradient {
             /* STATIS: Menghilangkan transisi dan hover */

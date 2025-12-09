@@ -106,7 +106,7 @@
                                 </div>
                             </a>
                         <?php else: ?>
-                            <div class="bg-[#D9D9D9] p-5 rounded-lg shadow-sm border-l-4 border-[#7F5A83]">
+                            <div class="forum-card-rekomendasi block bg-[#D9D9D9] p-5 rounded-lg shadow-sm border-l-4 border-[#7F5A83] hover:shadow-md hover:bg-[#d0d0d0] transition cursor-pointer" data-preview-url="<?= base_url('forum/' . $f['forum_id']) ?>?preview=1">
                                 <div class="flex justify-between items-start">
                                     <div class="flex-1">
                                         <h2 class="font-semibold text-xl mb-1">
@@ -127,12 +127,12 @@
                                             <span><?= $f['anggota'] ?> anggota</span>
                                         </div>
                                         <button 
-                                            class="btn-gabung-forum bg-[#7F5A83] text-white text-sm px-4 py-2 rounded-md flex items-center gap-1 hover:opacity-90 transition" 
+                                            class="btn-gabung-rekomendasi bg-[#7F5A83] text-white text-sm px-4 py-2 rounded-md flex items-center gap-1 hover:opacity-90 transition relative z-10" 
                                             data-forum-id="<?= $f['forum_id'] ?>"
-                                            data-is-member="<?= ($f['is_member'] ?? false) ? '1' : '0' ?>"
+                                            data-forum-nama="<?= htmlspecialchars($f['nama']) ?>"
                                             data-is-private="<?= $f['private'] ? '1' : '0' ?>"
                                         >
-                                            <i data-lucide="log-in" class="w-4 h-4"></i>Gabung Forum
+                                            <i data-lucide="log-in" class="w-4 h-4"></i> Gabung Forum
                                         </button>
                                     </div>
                                 </div>
@@ -182,7 +182,7 @@
                                 </div>
                             </a>
                         <?php else: ?>
-                            <div class="bg-[#D9D9D9] p-5 rounded-lg shadow-sm hover:shadow-md transition">
+                            <div class="forum-card-rekomendasi block bg-[#D9D9D9] p-5 rounded-lg shadow-sm hover:shadow-md hover:bg-[#d0d0d0] transition cursor-pointer" data-preview-url="<?= base_url('forum/' . $f['forum_id']) ?>?preview=1">
                                 <div class="flex justify-between items-start">
                                     <div class="flex-1">
                                         <h2 class="font-semibold text-xl mb-1"><?= htmlspecialchars($f['nama']) ?></h2>
@@ -199,12 +199,12 @@
                                             <span><?= $f['anggota'] ?> anggota</span>
                                         </div>
                                         <button 
-                                            class="btn-gabung-forum bg-[#7F5A83] text-white text-sm px-4 py-2 rounded-md flex items-center gap-1 hover:opacity-90 transition" 
+                                            class="btn-gabung-rekomendasi bg-[#7F5A83] text-white text-sm px-4 py-2 rounded-md flex items-center gap-1 hover:opacity-90 transition relative z-10" 
                                             data-forum-id="<?= $f['forum_id'] ?>"
-                                            data-is-member="<?= ($f['is_member'] ?? false) ? '1' : '0' ?>"
+                                            data-forum-nama="<?= htmlspecialchars($f['nama']) ?>"
                                             data-is-private="<?= $f['private'] ? '1' : '0' ?>"
                                         >
-                                            <i data-lucide="log-in" class="w-4 h-4"></i>Gabung Forum
+                                            <i data-lucide="log-in" class="w-4 h-4"></i> Gabung Forum
                                         </button>
                                     </div>
                                 </div>
@@ -219,7 +219,7 @@
         <div class="flex justify-center items-center gap-2 mt-8">
             <?php if ($current_page > 1): ?>
                 <a href="<?= $build_pagination_url($current_page - 1) ?>" 
-                    class="w-10 h-10 flex items-center justify-center rounded-full bg-[#7F5A83] text-white hover:opacity-90 transition">
+                    class="w-10 h-10 flex items-center justify-center rounded-lg bg-[#7F5A83]/80 text-white hover:bg-[#7F5A83] transition shadow-sm">
                     <i data-lucide="chevron-left" class="w-5 h-5"></i>
                 </a>
             <?php endif; ?>
@@ -231,34 +231,34 @@
             // Tampilkan halaman pertama jika tidak termasuk range
             if ($start_page > 1): ?>
                 <a href="<?= $build_pagination_url(1) ?>" 
-                    class="w-10 h-10 flex items-center justify-center rounded-full bg-[#7F5A83] text-white hover:opacity-90 transition">
+                    class="w-10 h-10 flex items-center justify-center rounded-lg bg-[#7F5A83]/80 text-white font-medium hover:bg-[#7F5A83] transition shadow-sm">
                     1
                 </a>
                 <?php if ($start_page > 2): ?>
-                    <span class="text-gray-500">...</span>
+                    <span class="text-gray-400 px-1">...</span>
                 <?php endif; ?>
             <?php endif; ?>
 
             <?php for ($i = $start_page; $i <= $end_page; $i++): ?>
                 <a href="<?= $build_pagination_url($i) ?>" 
-                    class="w-10 h-10 flex items-center justify-center rounded-full <?= $i == $current_page ? 'bg-[#0D324D] text-white' : 'bg-[#7F5A83] text-white hover:opacity-90' ?> transition">
+                    class="w-10 h-10 flex items-center justify-center rounded-lg font-medium transition shadow-sm <?= $i == $current_page ? 'bg-[#5a3d5c] text-white ring-2 ring-[#7F5A83]/50' : 'bg-[#7F5A83]/80 text-white hover:bg-[#7F5A83]' ?>">
                     <?= $i ?>
                 </a>
             <?php endfor; ?>
 
             <?php if ($end_page < $total_pages): ?>
                 <?php if ($end_page < $total_pages - 1): ?>
-                    <span class="text-gray-500">...</span>
+                    <span class="text-gray-400 px-1">...</span>
                 <?php endif; ?>
                 <a href="<?= $build_pagination_url($total_pages) ?>" 
-                    class="w-10 h-10 flex items-center justify-center rounded-full bg-[#7F5A83] text-white hover:opacity-90 transition">
+                    class="w-10 h-10 flex items-center justify-center rounded-lg bg-[#7F5A83]/80 text-white font-medium hover:bg-[#7F5A83] transition shadow-sm">
                     <?= $total_pages ?>
                 </a>
             <?php endif; ?>
 
             <?php if ($current_page < $total_pages): ?>
                 <a href="<?= $build_pagination_url($current_page + 1) ?>" 
-                    class="w-10 h-10 flex items-center justify-center rounded-full bg-[#7F5A83] text-white hover:opacity-90 transition">
+                    class="w-10 h-10 flex items-center justify-center rounded-lg bg-[#7F5A83]/80 text-white hover:bg-[#7F5A83] transition shadow-sm">
                     <i data-lucide="chevron-right" class="w-5 h-5"></i>
                 </a>
             <?php endif; ?>
@@ -279,4 +279,96 @@
     </div>
     <?php endif; ?>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Handle klik pada card untuk preview (kecuali jika klik tombol)
+    document.querySelectorAll('.forum-card-rekomendasi').forEach(function(card) {
+        card.addEventListener('click', function(e) {
+            // Jika yang diklik adalah button atau element di dalam button, jangan navigate
+            if (e.target.closest('.btn-gabung-rekomendasi')) {
+                return;
+            }
+            // Navigate ke preview
+            const previewUrl = this.getAttribute('data-preview-url');
+            if (previewUrl) {
+                window.location.href = previewUrl;
+            }
+        });
+    });
+
+    // Handle semua tombol Gabung Forum di halaman ini
+    document.querySelectorAll('.btn-gabung-rekomendasi').forEach(function(btn) {
+        btn.addEventListener('click', async function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            
+            const forumId = this.getAttribute('data-forum-id');
+            const forumNama = this.getAttribute('data-forum-nama') || 'forum ini';
+            const isPrivate = this.getAttribute('data-is-private') === '1';
+            
+            if (!forumId) {
+                alert('Forum ID tidak ditemukan!');
+                return;
+            }
+            
+            // Tampilkan konfirmasi sebelum bergabung
+            const confirmMessage = `Apakah Anda yakin ingin bergabung ke forum "${forumNama}"?\n\nSetelah bergabung, forum ini akan muncul di tab "Forum Anda" dan Anda bisa menambah tugas serta berdiskusi.`;
+            
+            if (!confirm(confirmMessage)) {
+                return; // User membatalkan
+            }
+            
+            // Tampilkan loading state
+            const originalText = this.innerHTML;
+            this.disabled = true;
+            this.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Memproses...';
+            if (typeof lucide !== 'undefined') {
+                setTimeout(() => lucide.createIcons(), 50);
+            }
+            
+            try {
+                // Join forum via AJAX
+                const response = await fetch('<?= base_url('forum/join/') ?>' + forumId, {
+                    method: 'POST',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                const contentType = response.headers.get('content-type');
+                
+                if (contentType && contentType.includes('application/json')) {
+                    const result = await response.json();
+                    
+                    if (result.success) {
+                        // Success - tampilkan pesan sukses dan redirect ke tab Forum Anda
+                        alert('✅ Berhasil bergabung dengan forum "' + forumNama + '"!\n\nAnda akan diarahkan ke tab Forum Anda.');
+                        window.location.href = '<?= base_url('forum/list?tab=anda') ?>';
+                    } else {
+                        alert('❌ Gagal: ' + (result.message || 'Gagal bergabung dengan forum'));
+                        this.disabled = false;
+                        this.innerHTML = originalText;
+                        if (typeof lucide !== 'undefined') {
+                            setTimeout(() => lucide.createIcons(), 50);
+                        }
+                    }
+                } else {
+                    // HTML response - redirect ke tab Forum Anda
+                    window.location.href = '<?= base_url('forum/list?tab=anda') ?>';
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('❌ Terjadi kesalahan: ' + error.message);
+                this.disabled = false;
+                this.innerHTML = originalText;
+                if (typeof lucide !== 'undefined') {
+                    setTimeout(() => lucide.createIcons(), 50);
+                }
+            }
+        });
+    });
+});
+</script>
 <?= $this->endSection(); ?>

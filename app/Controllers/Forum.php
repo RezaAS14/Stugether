@@ -127,6 +127,8 @@ class Forum extends Controller
             'welcome_alert' => session()->getFlashdata('welcome_alert'), 
             // Ambil nama pengguna dari sesi (REGULAR DATA)
             'user_name' => session()->get('userName'), 
+            // Judul halaman untuk navbar
+            'page_subtitle' => 'Forum Diskusi',
             
             'success_message' => session()->getFlashdata('success_message'),
             'error' => session()->getFlashdata('error'),
@@ -181,14 +183,17 @@ class Forum extends Controller
                     // Tangani berbagai kemungkinan nama field untuk jumlah anggota
                     $jumlahAnggota = $f['jumlah_anggota'] ?? $f['members_count'] ?? $f['anggota'] ?? 0;
                     
+                    // Gunakan is_member dari API jika tersedia, fallback ke scope logic
+                    $isMember = isset($f['is_member']) ? (bool)$f['is_member'] : (($apiParams['scope'] === 'mine') ? true : false);
+                    
                     return [
                         'forum_id' => $f['forum_id'] ?? null,
                         'nama' => $nama_aman, // Sudah di-escape, akan di-highlight di view
                         'deskripsi' => $deskripsi_aman, // Sudah di-escape, akan di-highlight di view
                         'kode_undangan' => $f['kode_undangan'] ?? null,
                         'private' => $isPrivate,
-                        // Karena scope=mine sudah memfilter hanya forum yang user ikuti
-                        'is_member' => ($apiParams['scope'] === 'mine') ? true : false,
+                        // Gunakan status keanggotaan dari API
+                        'is_member' => $isMember,
                         'jumlah_anggota' => (int)$jumlahAnggota,
                         'anggota' => (int)$jumlahAnggota, // Untuk kompatibilitas dengan view
                     ];
@@ -623,22 +628,24 @@ class Forum extends Controller
             log_message('debug', 'Forum::joinForumPublic() - Status: ' . $statusCode . ' | Response: ' . json_encode($responseBody));
 
             if ($statusCode === 200 || $statusCode === 201) {
-                $pesan = $responseBody['message'] ?? 'Berhasil bergabung dengan forum!';
+                // Ambil nama forum dari response API
+                $forumNama = $responseBody['data']['forum_nama'] ?? $responseBody['data']['forum']['nama'] ?? 'forum';
+                $pesan = 'Selamat! Anda berhasil bergabung dengan forum "' . htmlspecialchars($forumNama) . '"';
                 
-                log_message('debug', 'Forum::joinForumPublic() - Success: ' . $pesan . ' | Redirecting to forum_detail: ' . $forum_id);
+                log_message('debug', 'Forum::joinForumPublic() - Success: ' . $pesan . ' | Redirecting to forum_list tab=anda');
                 
-                // Handle AJAX response - redirect ke detail forum
+                // Handle AJAX response - redirect ke tab "Forum Anda"
                 if ($isAjax) {
                     session()->setFlashdata('success_message', $pesan);
                     return $this->response->setJSON([
                         'success' => true,
                         'message' => $pesan,
-                        'redirect_url' => url_to('forum_detail', $forum_id)
+                        'redirect_url' => url_to('forum_list') . '?tab=anda'
                     ]);
                 }
                 
                 session()->setFlashdata('success_message', $pesan);
-                return redirect()->to(url_to('forum_detail', $forum_id));
+                return redirect()->to(url_to('forum_list') . '?tab=anda');
             } else {
                 // Jika error karena kode_undangan required untuk forum publik, tetap redirect ke detail
                 $pesan = $responseBody['error']['message'] ?? $responseBody['message'] ?? 'Gagal bergabung. Kode ' . $statusCode;
@@ -696,6 +703,9 @@ class Forum extends Controller
         $client = \Config\Services::curlrequest();
         $token = session()->get('userToken');
         
+        // Cek apakah ini preview mode (dari rekomendasi forum)
+        $is_preview = $this->request->getGet('preview') === '1';
+        
         $data = [
             'forum' => [],
             'topik' => [],
@@ -705,9 +715,13 @@ class Forum extends Controller
             'success_message' => session()->getFlashdata('success_message'),
             'is_creator' => false,
             'can_add_task' => false,
+            'is_member' => false,
+            'is_preview' => $is_preview,
             'join_method' => null,
             'project_name' => '',
             'project_desc' => '',
+            'user_name' => session()->get('userName'),
+            'page_subtitle' => 'Detail Forum',
         ];
         
         try {
@@ -906,11 +920,23 @@ class Forum extends Controller
                             $membershipBody = json_decode($membershipResponse->getBody(), true);
                             $membershipData = $membershipBody['data'] ?? [];
                             
-                            // Set can_add_task dari API response
-                            $data['can_add_task'] = $membershipData['can_add_task'] ?? $is_creator;
+                            // Set is_member jika user adalah anggota forum
+                            $data['is_member'] = $membershipData['is_member'] ?? !empty($membershipData['join_method']) ?? $is_creator;
+                            
+                            // Jika preview mode, disable can_add_task meskipun user sudah member
+                            // User harus gabung secara eksplisit untuk bisa menambah tugas
+                            if ($is_preview && !$is_creator) {
+                                $data['can_add_task'] = false;
+                            } else {
+                                // Set can_add_task dari API response
+                                $data['can_add_task'] = $membershipData['can_add_task'] ?? $is_creator;
+                            }
                             $data['join_method'] = $membershipData['join_method'] ?? null;
                             
-                            log_message('debug', 'Forum Membership - Forum ID: ' . $forum_id . ' | Join Method: ' . ($data['join_method'] ?? 'NULL') . ' | Can Add Task: ' . ($data['can_add_task'] ? 'YES' : 'NO'));
+                            log_message('debug', 'Forum Membership - Forum ID: ' . $forum_id . ' | Join Method: ' . ($data['join_method'] ?? 'NULL') . ' | Is Member: ' . ($data['is_member'] ? 'YES' : 'NO') . ' | Can Add Task: ' . ($data['can_add_task'] ? 'YES' : 'NO') . ' | Is Preview: ' . ($is_preview ? 'YES' : 'NO'));
+                        } else {
+                            // User bukan member forum
+                            $data['is_member'] = $is_creator;
                         }
                     } catch (\Exception $e) {
                         log_message('error', 'Forum Membership - Error fetching membership: ' . $e->getMessage());
@@ -919,6 +945,9 @@ class Forum extends Controller
                 }
                 
                 log_message('debug', 'Forum Detail - Forum ID: ' . $forum_id . ' | Nama: ' . $data['forum']['nama'] . ' | Is Creator: ' . ($is_creator ? 'YES' : 'NO') . ' | Members: ' . $data['forum']['jumlah_anggota']);
+                
+                // Update page_subtitle dengan nama forum
+                $data['page_subtitle'] = $data['forum']['nama'] ?? 'Detail Forum';
             } else {
                 $errorBody = json_decode($forumResponse->getBody(), true);
                 $data['error'] = $errorBody['message'] ?? 'Gagal mengambil detail forum';
@@ -2729,7 +2758,9 @@ class Forum extends Controller
             'notes_total_pages' => 1,
             'current_page' => 1,
             'notes_current_page' => 1,
-            'current_tab' => 'media'
+            'current_tab' => 'media',
+            'user_name' => session()->get('userName'),
+            'page_subtitle' => 'Media & Catatan',
         ];
 
         try {
@@ -2765,7 +2796,38 @@ class Forum extends Controller
                 ];
 
                 $data['is_creator'] = $is_creator;
-                $data['can_upload'] = $is_creator || ($forumDetail['allow_media_upload'] ?? 0);
+                
+                // Check membership status untuk menentukan akses upload
+                // User dapat upload media/catatan jika:
+                // 1. User adalah creator forum
+                // 2. User sudah bergabung dengan forum (is_member = true)
+                $is_member = false;
+                try {
+                    $membershipResponse = $client->request('GET', $this->apiBaseUrl . '/forums/' . $forum_id . '/membership', [
+                        'headers' => [
+                            'Authorization' => 'Bearer ' . $userToken,
+                            'Accept' => 'application/json'
+                        ],
+                        'http_errors' => false,
+                        'timeout' => 3
+                    ]);
+                    
+                    if ($membershipResponse->getStatusCode() === 200) {
+                        $membershipBody = json_decode($membershipResponse->getBody(), true);
+                        $membershipData = $membershipBody['data'] ?? [];
+                        $is_member = $membershipData['is_member'] ?? !empty($membershipData['join_method']) ?? false;
+                    }
+                } catch (\Exception $e) {
+                    log_message('error', 'MediaNotes Membership Check Error: ' . $e->getMessage());
+                }
+                
+                $data['is_member'] = $is_member;
+                // Creator atau member yang sudah gabung bisa upload
+                $data['can_upload'] = $is_creator || $is_member;
+                
+                // Update page_subtitle dengan nama forum
+                $forumNama = $forumDetail['nama'] ?? 'Forum';
+                $data['page_subtitle'] = $forumNama . ' - Media & Catatan';
             }
 
             // Get media list from API

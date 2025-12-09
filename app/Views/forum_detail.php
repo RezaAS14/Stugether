@@ -32,7 +32,7 @@
                         </button>
                     <?php elseif (!empty($forum['private']) && $forum['private']): ?>
                         <!-- Tombol Keluar Forum hanya untuk forum privat (bukan creator) -->
-                        <button onclick="leaveForumConfirm()" class="bg-red-600 text-white px-3 py-1 rounded-full text-sm font-semibold flex items-center gap-1 hover:opacity-90 transition">
+                        <button onclick="leaveForumConfirm()" class="bg-[#D14040] text-white px-3 py-1 rounded-full text-sm font-semibold flex items-center gap-1 hover:opacity-90 transition">
                             <i data-lucide="log-out" class="w-4 h-4"></i> Keluar Forum
                         </button>
                     <?php endif; ?>
@@ -93,6 +93,32 @@
             </div>
         </div>
 
+        <?php if (!empty($is_preview) && $is_preview && empty($is_creator)): ?>
+        <!-- Preview Mode Banner -->
+        <div class="bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-300 rounded-xl p-5 mb-8 shadow-sm">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center flex-shrink-0">
+                        <i data-lucide="eye" class="w-6 h-6 text-amber-600"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-amber-800 text-lg">Mode Preview</h3>
+                        <p class="text-amber-700 text-sm">Anda sedang melihat forum ini sebagai pengunjung. Gabung forum untuk bisa menambah tugas dan berdiskusi.</p>
+                    </div>
+                </div>
+                <button 
+                    id="btnGabungPreview"
+                    class="btn-gabung-preview bg-gradient-to-r from-[#7F5A83] to-[#9D6FA5] text-white px-6 py-3 rounded-lg font-semibold flex items-center gap-2 hover:shadow-lg hover:scale-105 transition-all flex-shrink-0"
+                    data-forum-id="<?= $forum['forum_id'] ?>"
+                    data-forum-nama="<?= htmlspecialchars($forum['nama']) ?>"
+                    data-is-private="<?= $forum['private'] ? '1' : '0' ?>"
+                >
+                    <i data-lucide="log-in" class="w-4 h-4"></i> Gabung Forum
+                </button>
+            </div>
+        </div>
+        <?php endif; ?>
+
         <!-- Progress Projek dengan Kanban Board -->
         <div class="mb-8">
             <div class="flex justify-between items-center mb-6">
@@ -126,7 +152,7 @@
                         <?php if (!empty($tasks)): ?>
                             <?php foreach ($tasks as $task): ?>
                                 <?php if ($task['status'] === 'todo'): ?>
-                                    <div class="kanban-card bg-white p-4 rounded-lg shadow cursor-move hover:shadow-md transition border border-gray-200" draggable="true" data-task-id="<?= $task['task_id'] ?? $task['kanban_id'] ?>">
+                                    <div class="kanban-card bg-white p-4 rounded-lg shadow <?= !empty($can_add_task) ? 'cursor-move' : 'cursor-default' ?> hover:shadow-md transition border border-gray-200" draggable="<?= !empty($can_add_task) ? 'true' : 'false' ?>" data-task-id="<?= $task['task_id'] ?? $task['kanban_id'] ?>">
                                         <div class="flex justify-between items-start mb-2">
                                             <h4 class="font-semibold text-[#0D324D] flex-1"><?= htmlspecialchars($task['judul'] ?? $task['title'] ?? '') ?></h4>
                                             <?php if (!empty($can_add_task)): ?>
@@ -194,7 +220,7 @@
                         <?php if (!empty($tasks)): ?>
                             <?php foreach ($tasks as $task): ?>
                                 <?php if ($task['status'] === 'doing'): ?>
-                                    <div class="kanban-card bg-white p-4 rounded-lg shadow cursor-move hover:shadow-md transition border border-gray-200" draggable="true" data-task-id="<?= $task['task_id'] ?? $task['kanban_id'] ?>">
+                                    <div class="kanban-card bg-white p-4 rounded-lg shadow <?= !empty($can_add_task) ? 'cursor-move' : 'cursor-default' ?> hover:shadow-md transition border border-gray-200" draggable="<?= !empty($can_add_task) ? 'true' : 'false' ?>" data-task-id="<?= $task['task_id'] ?? $task['kanban_id'] ?>">
                                         <div class="flex justify-between items-start mb-2">
                                             <h4 class="font-semibold text-[#0D324D] flex-1"><?= htmlspecialchars($task['judul'] ?? $task['title'] ?? '') ?></h4>
                                             <?php if (!empty($can_add_task)): ?>
@@ -262,7 +288,7 @@
                         <?php if (!empty($tasks)): ?>
                             <?php foreach ($tasks as $task): ?>
                                 <?php if ($task['status'] === 'done'): ?>
-                                    <div class="kanban-card bg-white p-4 rounded-lg shadow cursor-move hover:shadow-md transition border border-gray-200" draggable="true" data-task-id="<?= $task['task_id'] ?? $task['kanban_id'] ?>">
+                                    <div class="kanban-card bg-white p-4 rounded-lg shadow <?= !empty($can_add_task) ? 'cursor-move' : 'cursor-default' ?> hover:shadow-md transition border border-gray-200" draggable="<?= !empty($can_add_task) ? 'true' : 'false' ?>" data-task-id="<?= $task['task_id'] ?? $task['kanban_id'] ?>">
                                         <div class="flex justify-between items-start mb-2">
                                             <h4 class="font-semibold text-[#0D324D] flex-1"><?= htmlspecialchars($task['judul'] ?? $task['title'] ?? '') ?></h4>
                                             <?php if (!empty($can_add_task)): ?>
@@ -333,13 +359,22 @@
 
 <!-- Modal Anggota Forum -->
 <div id="modalAnggota" class="fixed inset-0 bg-black/50 flex items-center justify-center hidden z-50">
-    <div class="bg-white w-[600px] rounded-lg shadow-lg overflow-hidden">
+    <div class="bg-white w-[650px] rounded-lg shadow-lg overflow-hidden">
         <div class="bg-gradient-to-r from-[#7F5A83] to-[#0D324D] text-white text-center py-4 rounded-t-lg font-semibold text-xl">
             Anggota Forum
         </div>
         <div class="p-6">
+            <!-- Header Tabel -->
+            <div class="bg-gray-100 rounded-lg px-4 py-3 mb-3">
+                <div class="grid grid-cols-12 gap-2 text-sm font-semibold text-gray-700">
+                    <div class="col-span-1"></div>
+                    <div class="col-span-5">Nama Anggota</div>
+                    <div class="col-span-3">NIM</div>
+                    <div class="col-span-3">Kelas</div>
+                </div>
+            </div>
             <!-- List Anggota -->
-            <div id="membersList" class="space-y-3 max-h-96 overflow-y-auto">
+            <div id="membersList" class="space-y-2 max-h-80 overflow-y-auto">
                 <!-- Members akan dimuat di sini -->
                 <div class="text-center text-gray-500 py-8">
                     <p>Memuat data anggota...</p>
@@ -387,7 +422,7 @@
                     </label>
                     <label class="flex items-center gap-2 cursor-pointer">
                         <input type="radio" name="jenis_forum" value="privat" <?= $forum['private'] ? 'checked' : '' ?> class="w-4 h-4 text-[#7F5A83] focus:ring-[#7F5A83]">
-                        <span class="text-gray-700">Privat</span>
+                        <span class="text-gray-700">Privat</span><i data-lucide="lock" class="w-4 h-4 text-gray-600"></i>
                     </label>
                 </div>
             </div>
@@ -407,16 +442,18 @@
                 </div>
             </div>
 
-            <div class="flex justify-center gap-4 pt-6">
-                <button type="button" onclick="deleteForumConfirm()" class="bg-[#7F5A83] text-white px-8 py-3 rounded-lg hover:opacity-90 transition font-semibold text-base">
+            <div class="flex justify-between pt-6">
+                <button type="button" onclick="deleteForumConfirm()" class="bg-[#D14040] text-white px-8 py-3 rounded-lg hover:bg-red-600 transition font-semibold text-base">
                     Hapus Forum
                 </button>
-                <button type="button" onclick="saveEditForum()" class="bg-[#7F5A83] text-white px-8 py-3 rounded-lg hover:opacity-90 transition font-semibold text-base">
-                    Simpan
-                </button>
-                <button type="button" onclick="closeEditForumModal()" class="bg-gray-400 text-white px-8 py-3 rounded-lg hover:bg-gray-500 transition font-semibold text-base">
-                    Batal
-                </button>
+                <div class="flex gap-4">
+                    <button type="button" onclick="closeEditForumModal()" class="bg-gray-400 text-white px-8 py-3 rounded-lg hover:bg-gray-500 transition font-semibold text-base">
+                        Batal
+                    </button>
+                    <button type="button" onclick="saveEditForum()" class="bg-[#7F5A83] text-white px-8 py-3 rounded-lg hover:opacity-90 transition font-semibold text-base">
+                        Simpan
+                    </button>
+                </div>
             </div>
         </form>
     </div>
@@ -1167,7 +1204,7 @@
 
     function loadForumMembers() {
         const membersList = document.getElementById('membersList');
-        membersList.innerHTML = '<div class="text-center text-gray-500 py-8"><p>Memuat data anggota...</p></div>';
+        membersList.innerHTML = '<div class="text-center text-gray-500 py-6"><div class="animate-pulse"><div class="inline-block w-6 h-6 border-2 border-gray-300 border-t-[#7F5A83] rounded-full animate-spin"></div></div><p class="mt-2">Memuat data anggota...</p></div>';
 
         fetch('<?= base_url('forum') ?>/' + <?= $forum['forum_id'] ?? '' ?> + '/members', {
             method: 'GET',
@@ -1180,12 +1217,12 @@
             if (result.success && result.members) {
                 displayMembers(result.members);
             } else {
-                membersList.innerHTML = '<div class="text-center text-gray-500 py-8"><p>Tidak ada data anggota</p></div>';
+                membersList.innerHTML = '<div class="text-center text-gray-500 py-6"><svg class="w-12 h-12 mx-auto mb-2 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg><p>Tidak ada data anggota</p></div>';
             }
         })
         .catch(err => {
             console.error('Error:', err);
-            membersList.innerHTML = '<div class="text-center text-red-500 py-8"><p>Gagal memuat data anggota</p></div>';
+            membersList.innerHTML = '<div class="text-center text-red-500 py-6"><svg class="w-12 h-12 mx-auto mb-2 text-red-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg><p>Gagal memuat data anggota</p></div>';
         });
     }
 
@@ -1193,7 +1230,7 @@
         const membersList = document.getElementById('membersList');
         
         if (!members || members.length === 0) {
-            membersList.innerHTML = '<div class="text-center text-gray-500 py-8"><p>Belum ada anggota</p></div>';
+            membersList.innerHTML = '<div class="text-center text-gray-500 py-6"><svg class="w-12 h-12 mx-auto mb-2 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg><p>Belum ada anggota</p></div>';
             return;
         }
 
@@ -1217,9 +1254,9 @@
             }
         });
 
-        // Jika setelah filter hanya ada 1 anggota, tampilkan dengan pesan yang lebih jelas
+        // Jika setelah filter tidak ada anggota
         if (uniqueMembers.length === 0) {
-            membersList.innerHTML = '<div class="text-center text-gray-500 py-8"><p>Belum ada anggota</p></div>';
+            membersList.innerHTML = '<div class="text-center text-gray-500 py-6"><svg class="w-12 h-12 mx-auto mb-2 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg><p>Belum ada anggota</p></div>';
             return;
         }
 
@@ -1229,28 +1266,27 @@
             const memberEl = document.createElement('div');
             memberEl.className = 'bg-white border border-gray-200 rounded-lg px-4 py-3 hover:bg-gray-50 transition';
             
-            // Format: Nama Anggota/NIM/Kelas
-            let displayText = member.nama || member.name || member.user_name || 'Unknown';
-            if (member.nim) {
-                displayText += '/' + member.nim;
-            }
-            if (member.kelas) {
-                displayText += '/' + member.kelas;
-            }
-            
-            const email = member.email || member.user_email || '';
-            const initial = (member.nama || member.name || member.user_name || 'U').charAt(0).toUpperCase();
+            // Ambil data member
+            const nama = member.nama || member.name || member.user_name || '-';
+            const nim = member.nim || '-';
+            const kelas = member.kelas || '-';
+            const initial = nama.charAt(0).toUpperCase();
             
             memberEl.innerHTML = `
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-full bg-gradient-to-r from-[#7F5A83] to-[#0D324D] flex items-center justify-center text-white font-bold">
+                <div class="grid grid-cols-12 gap-2 items-center">
+                    <div class="col-span-1">
+                        <div class="w-9 h-9 rounded-full bg-gradient-to-r from-[#7F5A83] to-[#0D324D] flex items-center justify-center text-white font-bold text-sm">
                             ${escapeHtml(initial)}
                         </div>
-                        <div>
-                            <p class="font-medium text-gray-800">${escapeHtml(displayText)}</p>
-                            ${email ? `<p class="text-xs text-gray-500">${escapeHtml(email)}</p>` : ''}
-                        </div>
+                    </div>
+                    <div class="col-span-5">
+                        <p class="font-medium text-gray-800 truncate" title="${escapeHtml(nama)}">${escapeHtml(nama)}</p>
+                    </div>
+                    <div class="col-span-3">
+                        <p class="text-gray-600 text-sm">${escapeHtml(nim)}</p>
+                    </div>
+                    <div class="col-span-3">
+                        <p class="text-gray-600 text-sm">${escapeHtml(kelas)}</p>
                     </div>
                 </div>
             `;
@@ -1499,6 +1535,15 @@
 
         <!-- Input Area -->
         <div class="border-t border-gray-200 p-2 bg-white">
+            <?php if (!empty($is_preview) && $is_preview && empty($is_creator)): ?>
+            <!-- Preview Mode - Disabled Input -->
+            <div class="bg-amber-50 border border-amber-200 rounded-lg p-3 text-center">
+                <div class="flex items-center justify-center gap-2 text-amber-700 text-sm">
+                    <i data-lucide="lock" class="w-4 h-4"></i>
+                    <span>Gabung forum untuk bisa berdiskusi</span>
+                </div>
+            </div>
+            <?php else: ?>
             <div class="flex gap-2 items-end">
                 <div class="flex-1 relative">
                     <input type="text" id="chatInput" placeholder="Tulis pesan diskusi..." 
@@ -1517,6 +1562,7 @@
                     <i data-lucide="send" class="w-4 h-4"></i>
                 </button>
             </div>
+            <?php endif; ?>
         </div>
     </div>
 
@@ -1868,10 +1914,7 @@
         const marginLeft = indentLevel > 0 ? 'ml-10' : '';
         
         // Format waktu
-        const time = new Date(msg.created_at).toLocaleTimeString('id-ID', {
-            hour: '2-digit',
-            minute: '2-digit'
-        });
+        const time = formatTime(msg.created_at);
         
         // Get user initial for avatar
         const userInitial = (msg.user_name || 'U').charAt(0).toUpperCase();
@@ -2060,6 +2103,72 @@
         div.textContent = text;
         return div.innerHTML;
     }
+    
+    function formatDate(dateString, includeTime = true) {
+        if (!dateString) return '';
+        
+        try {
+            // Handle various date formats from database
+            let date;
+            
+            // Try to parse the date string
+            // MySQL format: "YYYY-MM-DD HH:MM:SS" - replace space with T for ISO format
+            if (typeof dateString === 'string') {
+                // Replace space with T to make it ISO compatible
+                const isoString = dateString.replace(' ', 'T');
+                date = new Date(isoString);
+            } else {
+                date = new Date(dateString);
+            }
+            
+            // Check if date is valid
+            if (isNaN(date.getTime())) {
+                return '';
+            }
+            
+            const options = {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            };
+            
+            if (includeTime) {
+                options.hour = '2-digit';
+                options.minute = '2-digit';
+            }
+            
+            return date.toLocaleDateString('id-ID', options);
+        } catch (e) {
+            console.error('Date format error:', e);
+            return '';
+        }
+    }
+    
+    function formatTime(dateString) {
+        if (!dateString) return '';
+        
+        try {
+            let date;
+            if (typeof dateString === 'string') {
+                const isoString = dateString.replace(' ', 'T');
+                date = new Date(isoString);
+            } else {
+                date = new Date(dateString);
+            }
+            
+            if (isNaN(date.getTime())) {
+                return '';
+            }
+            
+            return date.toLocaleTimeString('id-ID', {
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        } catch (e) {
+            console.error('Time format error:', e);
+            return '';
+        }
+    }
 
     // Handle Enter key
     document.addEventListener('keypress', (e) => {
@@ -2150,5 +2259,85 @@
     // Hapus window.load karena bisa conflict dengan auto-refresh
     // Load akan dilakukan saat chat window dibuka atau oleh auto-refresh
 </script>
+
+<?php if (!empty($is_preview) && $is_preview && empty($is_creator)): ?>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Handle tombol Gabung Forum di preview mode
+    const btnGabungPreview = document.getElementById('btnGabungPreview');
+    
+    if (btnGabungPreview) {
+        btnGabungPreview.addEventListener('click', async function(e) {
+            e.preventDefault();
+            
+            const forumId = this.getAttribute('data-forum-id');
+            const forumNama = this.getAttribute('data-forum-nama') || 'forum ini';
+            const isPrivate = this.getAttribute('data-is-private') === '1';
+            
+            if (!forumId) {
+                alert('Forum ID tidak ditemukan!');
+                return;
+            }
+            
+            // Tampilkan konfirmasi sebelum bergabung
+            const confirmMessage = `Apakah Anda yakin ingin bergabung ke forum "${forumNama}"?\n\nSetelah bergabung, forum ini akan muncul di tab "Forum Anda" dan Anda bisa menambah tugas serta berdiskusi.`;
+            
+            if (!confirm(confirmMessage)) {
+                return; // User membatalkan
+            }
+            
+            // Tampilkan loading state
+            const originalText = this.innerHTML;
+            this.disabled = true;
+            this.innerHTML = '<i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i> Memproses...';
+            if (typeof lucide !== 'undefined') {
+                setTimeout(() => lucide.createIcons(), 50);
+            }
+            
+            try {
+                // Join forum via AJAX
+                const response = await fetch('<?= base_url('forum/join/') ?>' + forumId, {
+                    method: 'POST',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                const contentType = response.headers.get('content-type');
+                
+                if (contentType && contentType.includes('application/json')) {
+                    const result = await response.json();
+                    
+                    if (result.success) {
+                        // Success - tampilkan pesan sukses dan redirect ke tab Forum Anda
+                        alert('Berhasil bergabung dengan forum "' + forumNama + '"!\n\nAnda akan diarahkan ke tab Forum Anda.');
+                        window.location.href = '<?= base_url('forum/list?tab=anda') ?>';
+                    } else {
+                        alert('Gagal: ' + (result.message || 'Gagal bergabung dengan forum'));
+                        this.disabled = false;
+                        this.innerHTML = originalText;
+                        if (typeof lucide !== 'undefined') {
+                            setTimeout(() => lucide.createIcons(), 50);
+                        }
+                    }
+                } else {
+                    // HTML response - redirect ke tab Forum Anda
+                    window.location.href = '<?= base_url('forum/list?tab=anda') ?>';
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Terjadi kesalahan: ' + error.message);
+                this.disabled = false;
+                this.innerHTML = originalText;
+                if (typeof lucide !== 'undefined') {
+                    setTimeout(() => lucide.createIcons(), 50);
+                }
+            }
+        });
+    }
+});
+</script>
+<?php endif; ?>
 
 <?= $this->endSection(); ?>

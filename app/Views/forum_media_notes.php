@@ -21,6 +21,7 @@
                             <h1 class="text-4xl md:text-5xl font-bold mb-3 drop-shadow-lg">Media & Catatan</h1>
                             <p class="text-white/90 text-base md:text-lg">Kelola media dan catatan forum Anda dengan mudah</p>
                         </div>
+                        <?php if ($is_creator || $can_upload): ?>
                         <div class="flex flex-wrap gap-3">
                             <button onclick="openUploadModal()" 
                                     class="bg-white/20 backdrop-blur-md text-white px-6 py-3 rounded-xl font-semibold text-base flex items-center gap-2 hover:bg-white/30 hover:shadow-xl hover:scale-105 transition-all border border-white/30 shadow-lg">
@@ -33,6 +34,7 @@
                                 <span>Buat Catatan</span>
                             </button>
                         </div>
+                        <?php endif; ?>
                     </div>
                 </div>
             </div>
@@ -69,8 +71,8 @@
     <!-- Media Tab Content -->
     <div id="content-media" class="tab-content">
     <?php if (!empty($media) && is_array($media) && count($media) > 0): ?>
-        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 mb-8">
-            <?php foreach ($media as $item): ?>
+        <div id="media-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 mb-8">
+            <?php foreach ($media as $index => $item): ?>
                 <?php 
                 $mediaId = $item['media_id'] ?? 0;
                 $fileUrl = $item['file_url'] ?? '';
@@ -83,7 +85,7 @@
                 $isImage = in_array($fileExt, ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg']);
                 $isVideo = in_array($fileExt, ['mp4', 'webm', 'ogg', 'mov', 'avi']);
                 ?>
-                <div class="bg-white border-2 border-gray-200 rounded-xl shadow-md hover:shadow-2xl transition-all duration-300 group overflow-hidden">
+                <div class="media-item bg-white border-2 border-gray-200 rounded-xl shadow-md hover:shadow-2xl transition-all duration-300 group overflow-hidden" data-index="<?= $index ?>">
                     <!-- Media Preview -->
                     <div class="bg-gradient-to-br from-gray-100 to-gray-200 rounded-t-xl h-56 flex items-center justify-center overflow-hidden relative cursor-pointer" onclick="viewMedia(<?= $mediaId ?>)">
                         <?php if ($isImage && $fileUrl): ?>
@@ -162,59 +164,10 @@
             <?php endforeach; ?>
         </div>
 
-        <!-- Media Pagination -->
-        <?php if (isset($total_pages) && $total_pages > 1): ?>
-            <div class="flex justify-center items-center gap-2 mt-10 bg-white rounded-2xl shadow-lg p-4 border border-gray-200">
-                <?php 
-                $currentPage = $current_page ?? 1;
-                $forumId = $forum['forum_id'] ?? '';
-                $maxPages = min($total_pages, 10);
-                
-                if ($currentPage > 1): ?>
-                    <a href="<?= base_url('forum/' . $forumId . '/media-notes?page=' . ($currentPage - 1) . '&tab=media') ?>" 
-                       class="w-11 h-11 rounded-xl flex items-center justify-center font-bold transition-all bg-gray-100 text-gray-700 hover:bg-[#7F5A83] hover:text-white hover:shadow-lg hover:scale-110">
-                        <i data-lucide="chevron-left" class="w-5 h-5"></i>
-                    </a>
-                <?php endif; ?>
-                
-                <?php 
-                $startPage = max(1, $currentPage - 2);
-                $endPage = min($total_pages, $currentPage + 2);
-                ?>
-                
-                <?php if ($startPage > 1): ?>
-                    <a href="<?= base_url('forum/' . $forumId . '/media-notes?page=1&tab=media') ?>" 
-                       class="w-11 h-11 rounded-xl flex items-center justify-center font-bold transition-all bg-gray-100 text-gray-700 hover:bg-gray-200 hover:shadow-md">
-                        1
-                    </a>
-                    <?php if ($startPage > 2): ?>
-                        <span class="text-gray-400 px-2">...</span>
-                    <?php endif; ?>
-                <?php endif; ?>
-                
-                <?php for ($i = $startPage; $i <= $endPage; $i++): ?>
-                    <a href="<?= base_url('forum/' . $forumId . '/media-notes?page=' . $i . '&tab=media') ?>" 
-                       class="w-11 h-11 rounded-xl flex items-center justify-center font-bold transition-all <?= $currentPage == $i ? 'bg-gradient-to-r from-[#7F5A83] to-[#9D6FA5] text-white shadow-lg scale-110' : 'bg-gray-100 text-gray-700 hover:bg-gray-200 hover:shadow-md' ?>">
-                        <?= $i ?>
-                    </a>
-                <?php endfor; ?>
-                
-                <?php if ($endPage < $total_pages): ?>
-                    <?php if ($endPage < $total_pages - 1): ?>
-                        <span class="text-gray-400 px-2">...</span>
-                    <?php endif; ?>
-                    <a href="<?= base_url('forum/' . $forumId . '/media-notes?page=' . $total_pages . '&tab=media') ?>" 
-                       class="w-11 h-11 rounded-xl flex items-center justify-center font-bold transition-all bg-gray-100 text-gray-700 hover:bg-gray-200 hover:shadow-md">
-                        <?= $total_pages ?>
-                    </a>
-                <?php endif; ?>
-                
-                <?php if ($currentPage < $total_pages): ?>
-                    <a href="<?= base_url('forum/' . $forumId . '/media-notes?page=' . ($currentPage + 1) . '&tab=media') ?>" 
-                       class="w-11 h-11 rounded-xl flex items-center justify-center font-bold transition-all bg-gray-100 text-gray-700 hover:bg-[#7F5A83] hover:text-white hover:shadow-lg hover:scale-110">
-                        <i data-lucide="chevron-right" class="w-5 h-5"></i>
-                    </a>
-                <?php endif; ?>
+        <!-- Media Pagination (Client-side) -->
+        <?php if (count($media) > 8): ?>
+            <div id="media-pagination" class="flex justify-center items-center gap-2 mt-8">
+                <!-- Pagination will be generated by JavaScript -->
             </div>
         <?php endif; ?>
     <?php else: ?>
@@ -241,8 +194,8 @@
     <!-- Notes Tab Content -->
     <div id="content-notes" class="tab-content hidden">
         <?php if (!empty($notes) && is_array($notes) && count($notes) > 0): ?>
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-                <?php foreach ($notes as $note): ?>
+            <div id="notes-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+                <?php foreach ($notes as $noteIndex => $note): ?>
                     <?php 
                     $noteId = $note['note_id'] ?? 0;
                     $judul = $note['judul'] ?? 'Untitled';
@@ -252,7 +205,7 @@
                     $authorName = $note['author_name'] ?? 'Unknown';
                     $createdAt = $note['created_at'] ?? '';
                     ?>
-                    <div class="bg-white border-2 border-gray-200 rounded-2xl p-6 shadow-lg hover:shadow-2xl transition-all duration-300 group overflow-hidden transform hover:-translate-y-1 relative">
+                    <div class="note-item bg-white border-2 border-gray-200 rounded-2xl p-6 shadow-lg hover:shadow-2xl transition-all duration-300 group overflow-hidden transform hover:-translate-y-1 relative" data-index="<?= $noteIndex ?>">
                         <!-- Decorative gradient corner -->
                         <div class="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-[#7F5A83]/10 to-transparent rounded-bl-full opacity-0 group-hover:opacity-100 transition-opacity"></div>
                         
@@ -327,59 +280,10 @@
                 <?php endforeach; ?>
             </div>
 
-            <!-- Notes Pagination -->
-            <?php if (isset($notes_total_pages) && $notes_total_pages > 1): ?>
-                <div class="flex justify-center items-center gap-2 mt-10 bg-white rounded-2xl shadow-lg p-4 border border-gray-200">
-                    <?php 
-                    $currentPage = $notes_current_page ?? 1;
-                    $forumId = $forum['forum_id'] ?? '';
-                    ?>
-                    
-                    <?php if ($currentPage > 1): ?>
-                        <a href="<?= base_url('forum/' . $forumId . '/media-notes?page=' . ($currentPage - 1) . '&tab=notes') ?>" 
-                           class="w-11 h-11 rounded-xl flex items-center justify-center font-bold transition-all bg-gray-100 text-gray-700 hover:bg-[#0D324D] hover:text-white hover:shadow-lg hover:scale-110">
-                            <i data-lucide="chevron-left" class="w-5 h-5"></i>
-                        </a>
-                    <?php endif; ?>
-                    
-                    <?php 
-                    $startPage = max(1, $currentPage - 2);
-                    $endPage = min($notes_total_pages, $currentPage + 2);
-                    ?>
-                    
-                    <?php if ($startPage > 1): ?>
-                        <a href="<?= base_url('forum/' . $forumId . '/media-notes?page=1&tab=notes') ?>" 
-                           class="w-11 h-11 rounded-xl flex items-center justify-center font-bold transition-all bg-gray-100 text-gray-700 hover:bg-gray-200 hover:shadow-md">
-                            1
-                        </a>
-                        <?php if ($startPage > 2): ?>
-                            <span class="text-gray-400 px-2">...</span>
-                        <?php endif; ?>
-                    <?php endif; ?>
-                    
-                    <?php for ($i = $startPage; $i <= $endPage; $i++): ?>
-                        <a href="<?= base_url('forum/' . $forumId . '/media-notes?page=' . $i . '&tab=notes') ?>" 
-                           class="w-11 h-11 rounded-xl flex items-center justify-center font-bold transition-all <?= $currentPage == $i ? 'bg-gradient-to-r from-[#0D324D] to-[#1a4a5c] text-white shadow-lg scale-110' : 'bg-gray-100 text-gray-700 hover:bg-gray-200 hover:shadow-md' ?>">
-                            <?= $i ?>
-                        </a>
-                    <?php endfor; ?>
-                    
-                    <?php if ($endPage < $notes_total_pages): ?>
-                        <?php if ($endPage < $notes_total_pages - 1): ?>
-                            <span class="text-gray-400 px-2">...</span>
-                        <?php endif; ?>
-                        <a href="<?= base_url('forum/' . $forumId . '/media-notes?page=' . $notes_total_pages . '&tab=notes') ?>" 
-                           class="w-11 h-11 rounded-xl flex items-center justify-center font-bold transition-all bg-gray-100 text-gray-700 hover:bg-gray-200 hover:shadow-md">
-                            <?= $notes_total_pages ?>
-                        </a>
-                    <?php endif; ?>
-                    
-                    <?php if ($currentPage < $notes_total_pages): ?>
-                        <a href="<?= base_url('forum/' . $forumId . '/media-notes?page=' . ($currentPage + 1) . '&tab=notes') ?>" 
-                           class="w-11 h-11 rounded-xl flex items-center justify-center font-bold transition-all bg-gray-100 text-gray-700 hover:bg-[#0D324D] hover:text-white hover:shadow-lg hover:scale-110">
-                            <i data-lucide="chevron-right" class="w-5 h-5"></i>
-                        </a>
-                    <?php endif; ?>
+            <!-- Notes Pagination (Client-side) -->
+            <?php if (count($notes) > 6): ?>
+                <div id="notes-pagination" class="flex justify-center items-center gap-2 mt-8">
+                    <!-- Pagination will be generated by JavaScript -->
                 </div>
             <?php endif; ?>
         <?php else: ?>
@@ -390,7 +294,7 @@
                     </div>
                     <h3 class="text-2xl font-bold text-gray-800 mb-3">Belum Ada Catatan</h3>
                     <p class="text-gray-600 mb-8 text-base">Buat catatan pertama untuk forum ini dan bagikan pengetahuan Anda</p>
-                    <?php if ($is_creator): ?>
+                    <?php if ($is_creator || $can_upload): ?>
                         <button onclick="openCreateNoteModal()" 
                                 class="bg-gradient-to-r from-[#0D324D] to-[#1a4a5c] text-white px-8 py-4 rounded-xl font-bold text-base hover:shadow-2xl hover:scale-105 transition-all flex items-center gap-2 mx-auto shadow-lg">
                             <i data-lucide="file-plus" class="w-5 h-5"></i>
@@ -408,7 +312,7 @@
 <div id="modalUploadMedia" class="fixed inset-0 bg-black/60 flex items-center justify-center hidden z-50 backdrop-blur-md">
     <div class="bg-white w-[90%] max-w-[600px] rounded-2xl shadow-2xl overflow-hidden transform transition-all">
         <div class="bg-gradient-to-r from-[#7F5A83] via-[#9D6FA5] to-[#7F5A83] text-white px-6 py-5 flex justify-between items-center relative overflow-hidden">
-            <div class="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent animate-pulse"></div>
+            <div class="absolute inset-0 bg-gradient-to-r from-[#7F5A83] via-[#9D6FA5] to-[#0D324D] animate-pulse"></div>
             <h2 class="text-xl font-bold flex items-center gap-2 relative z-10">
                 <i data-lucide="upload" class="w-6 h-6"></i>
                 Upload Media
@@ -467,7 +371,7 @@
 <!-- Modal View Media -->
 <div id="modalViewMedia" class="fixed inset-0 bg-black/95 flex items-center justify-center hidden z-50 backdrop-blur-sm">
     <div class="bg-white w-[95vw] max-w-6xl rounded-2xl shadow-2xl overflow-hidden max-h-[95vh] overflow-y-auto transform transition-all">
-        <div class="bg-gradient-to-r from-[#7F5A83] via-[#9D6FA5] to-[#7F5A83] text-white px-6 py-5 flex justify-between items-center sticky top-0 z-20">
+        <div class="bg-gradient-to-r from-[#7F5A83] via-[#9D6FA5] to-[#0D324D] text-white px-6 py-5 flex justify-between items-center sticky top-0 z-20">
             <h2 class="text-2xl font-bold flex items-center gap-2">
                 <i data-lucide="image" class="w-6 h-6"></i>
                 Detail Media
@@ -486,7 +390,7 @@
 <!-- Modal Create/Edit Note -->
 <div id="modalNote" class="fixed inset-0 bg-black/60 flex items-center justify-center hidden z-50 backdrop-blur-md">
     <div class="bg-white w-[90%] max-w-[700px] rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] overflow-y-auto transform transition-all">
-        <div class="bg-gradient-to-r from-[#0D324D] via-[#1a4a5c] to-[#7F5A83] text-white px-6 py-5 flex justify-between items-center relative overflow-hidden">
+        <div class="bg-gradient-to-r from-[#7F5A83] via-[#9D6FA5] to-[#0D324D] text-white px-6 py-5 flex justify-between items-center relative overflow-hidden">
             <div class="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent animate-pulse"></div>
             <h2 class="text-xl font-bold flex items-center gap-2 relative z-10">
                 <i data-lucide="file-text" class="w-6 h-6"></i>
@@ -725,13 +629,7 @@
         const fileExt = fileUrl ? fileUrl.split('.').pop().toLowerCase() : '';
         const fileName = media.file_name || media.file_url?.split('/').pop() || 'file';
         const uploaderName = media.uploader_name || 'Unknown';
-        const createdAt = media.created_at ? new Date(media.created_at).toLocaleDateString('id-ID', {
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit'
-        }) : '';
+        const createdAt = formatDate(media.created_at, true);
         
         let mediaHTML = '';
         const isImage = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(fileExt);
@@ -809,6 +707,46 @@
         const div = document.createElement('div');
         div.textContent = text;
         return div.innerHTML;
+    }
+    
+    function formatDate(dateString, includeTime = true) {
+        if (!dateString) return '';
+        
+        try {
+            // Handle various date formats from database
+            let date;
+            
+            // Try to parse the date string
+            // MySQL format: "YYYY-MM-DD HH:MM:SS" - replace space with T for ISO format
+            if (typeof dateString === 'string') {
+                // Replace space with T to make it ISO compatible
+                const isoString = dateString.replace(' ', 'T');
+                date = new Date(isoString);
+            } else {
+                date = new Date(dateString);
+            }
+            
+            // Check if date is valid
+            if (isNaN(date.getTime())) {
+                return '';
+            }
+            
+            const options = {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            };
+            
+            if (includeTime) {
+                options.hour = '2-digit';
+                options.minute = '2-digit';
+            }
+            
+            return date.toLocaleDateString('id-ID', options);
+        } catch (e) {
+            console.error('Date format error:', e);
+            return '';
+        }
     }
 
     function closeViewModal() {
@@ -926,21 +864,8 @@
         
         title.textContent = note.judul || 'Detail Catatan';
         
-        const createdAt = note.created_at ? new Date(note.created_at).toLocaleDateString('id-ID', {
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit'
-        }) : '';
-        
-        const updatedAt = note.updated_at ? new Date(note.updated_at).toLocaleDateString('id-ID', {
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit'
-        }) : '';
+        const createdAt = formatDate(note.created_at, true);
+        const updatedAt = formatDate(note.updated_at, true);
         
         container.innerHTML = `
             <div class="space-y-6">
@@ -1089,7 +1014,8 @@
                 setTimeout(() => {
                     successMsg.remove();
                     closeUploadModal();
-                    location.reload();
+                    // Reload dan tetap di tab Media
+                    window.location.href = '<?= base_url('forum/' . ($forum['forum_id'] ?? '') . '/media-notes') ?>?tab=media';
                 }, 1500);
             } else {
                 const errorMsg = result.message || result.error || 'Unknown error';
@@ -1183,7 +1109,8 @@
                 setTimeout(() => {
                     successMsg.remove();
                     closeNoteModal();
-                    location.reload();
+                    // Reload dan tetap di tab Catatan
+                    window.location.href = '<?= base_url('forum/' . ($forum['forum_id'] ?? '') . '/media-notes') ?>?tab=notes';
                 }, 1500);
             } else {
                 const errorMsg = result.message || result.error || 'Unknown error';
@@ -1240,7 +1167,8 @@
                 
                 setTimeout(() => {
                     successMsg.remove();
-                    location.reload();
+                    // Reload dan tetap di tab Media
+                    window.location.href = '<?= base_url('forum/' . ($forum['forum_id'] ?? '') . '/media-notes') ?>?tab=media';
                 }, 1500);
             } else {
                 const errorMsg = result.message || result.error || 'Unknown error';
@@ -1291,7 +1219,8 @@
                 
                 setTimeout(() => {
                     successMsg.remove();
-                    location.reload();
+                    // Reload dan tetap di tab Catatan
+                    window.location.href = '<?= base_url('forum/' . ($forum['forum_id'] ?? '') . '/media-notes') ?>?tab=notes';
                 }, 1500);
             } else {
                 const errorMsg = result.message || result.error || 'Unknown error';
@@ -1338,6 +1267,257 @@
             closeViewNoteModal();
         }
     });
+
+    // ==================== CLIENT-SIDE PAGINATION ====================
+    
+    // Pagination Configuration
+    const MEDIA_PER_PAGE = 8;
+    const NOTES_PER_PAGE = 6;
+    
+    let mediaCurrentPage = 1;
+    let notesCurrentPage = 1;
+    
+    // Initialize pagination on page load
+    document.addEventListener('DOMContentLoaded', () => {
+        initMediaPagination();
+        initNotesPagination();
+    });
+    
+    // Media Pagination Functions
+    function initMediaPagination() {
+        const mediaItems = document.querySelectorAll('.media-item');
+        const totalMedia = mediaItems.length;
+        
+        if (totalMedia > MEDIA_PER_PAGE) {
+            showMediaPage(1);
+            renderMediaPagination();
+        }
+    }
+    
+    function showMediaPage(page) {
+        const mediaItems = document.querySelectorAll('.media-item');
+        const totalMedia = mediaItems.length;
+        const totalPages = Math.ceil(totalMedia / MEDIA_PER_PAGE);
+        
+        mediaCurrentPage = page;
+        
+        const startIndex = (page - 1) * MEDIA_PER_PAGE;
+        const endIndex = startIndex + MEDIA_PER_PAGE;
+        
+        mediaItems.forEach((item, index) => {
+            if (index >= startIndex && index < endIndex) {
+                item.style.display = '';
+            } else {
+                item.style.display = 'none';
+            }
+        });
+        
+        renderMediaPagination();
+        
+        // Scroll to top of media section
+        const mediaGrid = document.getElementById('media-grid');
+        if (mediaGrid) {
+            mediaGrid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }
+    
+    function renderMediaPagination() {
+        const paginationContainer = document.getElementById('media-pagination');
+        if (!paginationContainer) return;
+        
+        const mediaItems = document.querySelectorAll('.media-item');
+        const totalMedia = mediaItems.length;
+        const totalPages = Math.ceil(totalMedia / MEDIA_PER_PAGE);
+        
+        if (totalPages <= 1) {
+            paginationContainer.innerHTML = '';
+            return;
+        }
+        
+        let html = '';
+        
+        // Previous button
+        if (mediaCurrentPage > 1) {
+            html += `
+                <button onclick="showMediaPage(${mediaCurrentPage - 1})" 
+                    class="w-10 h-10 flex items-center justify-center rounded-lg bg-[#7F5A83]/80 text-white hover:bg-[#7F5A83] transition shadow-sm">
+                    <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                </button>
+            `;
+        }
+        
+        // Calculate page range
+        let startPage = Math.max(1, mediaCurrentPage - 1);
+        let endPage = Math.min(totalPages, mediaCurrentPage + 1);
+        
+        // Show first page if not in range
+        if (startPage > 1) {
+            html += `
+                <button onclick="showMediaPage(1)" 
+                    class="w-10 h-10 flex items-center justify-center rounded-lg bg-[#7F5A83]/80 text-white font-medium hover:bg-[#7F5A83] transition shadow-sm">
+                    1
+                </button>
+            `;
+            if (startPage > 2) {
+                html += `<span class="text-gray-400 px-1">...</span>`;
+            }
+        }
+        
+        // Page numbers
+        for (let i = startPage; i <= endPage; i++) {
+            const isActive = i === mediaCurrentPage;
+            html += `
+                <button onclick="showMediaPage(${i})" 
+                    class="w-10 h-10 flex items-center justify-center rounded-lg font-medium transition shadow-sm ${isActive ? 'bg-[#5a3d5c] text-white ring-2 ring-[#7F5A83]/50' : 'bg-[#7F5A83]/80 text-white hover:bg-[#7F5A83]'}">
+                    ${i}
+                </button>
+            `;
+        }
+        
+        // Show last page if not in range
+        if (endPage < totalPages) {
+            if (endPage < totalPages - 1) {
+                html += `<span class="text-gray-400 px-1">...</span>`;
+            }
+            html += `
+                <button onclick="showMediaPage(${totalPages})" 
+                    class="w-10 h-10 flex items-center justify-center rounded-lg bg-[#7F5A83]/80 text-white font-medium hover:bg-[#7F5A83] transition shadow-sm">
+                    ${totalPages}
+                </button>
+            `;
+        }
+        
+        // Next button
+        if (mediaCurrentPage < totalPages) {
+            html += `
+                <button onclick="showMediaPage(${mediaCurrentPage + 1})" 
+                    class="w-10 h-10 flex items-center justify-center rounded-lg bg-[#7F5A83]/80 text-white hover:bg-[#7F5A83] transition shadow-sm">
+                    <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                </button>
+            `;
+        }
+        
+        paginationContainer.innerHTML = html;
+        setTimeout(() => lucide.createIcons(), 50);
+    }
+    
+    // Notes Pagination Functions
+    function initNotesPagination() {
+        const noteItems = document.querySelectorAll('.note-item');
+        const totalNotes = noteItems.length;
+        
+        if (totalNotes > NOTES_PER_PAGE) {
+            showNotesPage(1);
+            renderNotesPagination();
+        }
+    }
+    
+    function showNotesPage(page) {
+        const noteItems = document.querySelectorAll('.note-item');
+        const totalNotes = noteItems.length;
+        const totalPages = Math.ceil(totalNotes / NOTES_PER_PAGE);
+        
+        notesCurrentPage = page;
+        
+        const startIndex = (page - 1) * NOTES_PER_PAGE;
+        const endIndex = startIndex + NOTES_PER_PAGE;
+        
+        noteItems.forEach((item, index) => {
+            if (index >= startIndex && index < endIndex) {
+                item.style.display = '';
+            } else {
+                item.style.display = 'none';
+            }
+        });
+        
+        renderNotesPagination();
+        
+        // Scroll to top of notes section
+        const notesGrid = document.getElementById('notes-grid');
+        if (notesGrid) {
+            notesGrid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }
+    
+    function renderNotesPagination() {
+        const paginationContainer = document.getElementById('notes-pagination');
+        if (!paginationContainer) return;
+        
+        const noteItems = document.querySelectorAll('.note-item');
+        const totalNotes = noteItems.length;
+        const totalPages = Math.ceil(totalNotes / NOTES_PER_PAGE);
+        
+        if (totalPages <= 1) {
+            paginationContainer.innerHTML = '';
+            return;
+        }
+        
+        let html = '';
+        
+        // Previous button
+        if (notesCurrentPage > 1) {
+            html += `
+                <button onclick="showNotesPage(${notesCurrentPage - 1})" 
+                    class="w-10 h-10 flex items-center justify-center rounded-lg bg-[#7F5A83]/80 text-white hover:bg-[#7F5A83] transition shadow-sm">
+                    <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                </button>
+            `;
+        }
+        
+        // Calculate page range
+        let startPage = Math.max(1, notesCurrentPage - 1);
+        let endPage = Math.min(totalPages, notesCurrentPage + 1);
+        
+        // Show first page if not in range
+        if (startPage > 1) {
+            html += `
+                <button onclick="showNotesPage(1)" 
+                    class="w-10 h-10 flex items-center justify-center rounded-lg bg-[#7F5A83]/80 text-white font-medium hover:bg-[#7F5A83] transition shadow-sm">
+                    1
+                </button>
+            `;
+            if (startPage > 2) {
+                html += `<span class="text-gray-400 px-1">...</span>`;
+            }
+        }
+        
+        // Page numbers
+        for (let i = startPage; i <= endPage; i++) {
+            const isActive = i === notesCurrentPage;
+            html += `
+                <button onclick="showNotesPage(${i})" 
+                    class="w-10 h-10 flex items-center justify-center rounded-lg font-medium transition shadow-sm ${isActive ? 'bg-[#5a3d5c] text-white ring-2 ring-[#7F5A83]/50' : 'bg-[#7F5A83]/80 text-white hover:bg-[#7F5A83]'}">
+                    ${i}
+                </button>
+            `;
+        }
+        
+        // Show last page if not in range
+        if (endPage < totalPages) {
+            if (endPage < totalPages - 1) {
+                html += `<span class="text-gray-400 px-1">...</span>`;
+            }
+            html += `
+                <button onclick="showNotesPage(${totalPages})" 
+                    class="w-10 h-10 flex items-center justify-center rounded-lg bg-[#7F5A83]/80 text-white font-medium hover:bg-[#7F5A83] transition shadow-sm">
+                    ${totalPages}
+                </button>
+            `;
+        }
+        
+        // Next button
+        if (notesCurrentPage < totalPages) {
+            html += `
+                <button onclick="showNotesPage(${notesCurrentPage + 1})" 
+                    class="w-10 h-10 flex items-center justify-center rounded-lg bg-[#7F5A83]/80 text-white hover:bg-[#7F5A83] transition shadow-sm">
+                    <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                </button>
+            `;
+        }
+        
+        paginationContainer.innerHTML = html;
+        setTimeout(() => lucide.createIcons(), 50);
+    }
 </script>
 
 <?= $this->endSection(); ?>

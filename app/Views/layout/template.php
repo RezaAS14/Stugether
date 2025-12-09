@@ -14,7 +14,7 @@
     <style> 
         body { font-family: 'Poppins', sans-serif; } 
         .bg-gradient-navbar { 
-            background: linear-gradient(90deg, #0D324D 0%, #1a4a5c 50%, #7F5A83 100%); 
+            background: linear-gradient(50deg, #0D324D 0%, #1a4a5c 50%, #7F5A83 100%); 
         } 
         .search-highlight { 
             background-color: #FFEB3B; 
@@ -27,7 +27,7 @@
 </head> 
 <body class="bg-white min-h-screen flex flex-col justify-between"> 
 
-    <header class="bg-gradient-to-r from-[#0D324D] z-50 via-[#1a4a5c] to-[#7F5A83] shadow-lg sticky top-0 z-10 w-full"> 
+    <header class="bg-gradient-to-r from-[#0D324D] z-50 to-[#7F5A83] shadow-lg sticky top-0 z-10 w-full"> 
         <div class="w-full px-6 h-16 flex items-center justify-between"> 
             <div class="flex items-center gap-4"> 
                 <a href="<?= url_to('forum') ?>" 
@@ -35,10 +35,17 @@
                     Stugether
                 </a> 
                 <div class="h-6 w-px bg-white/70 hidden sm:block"></div>
-                <span class="text-white text-lg md:text-xl font-semibold hidden sm:inline-block">Forum Diskusi</span> 
+                <span class="text-white text-lg md:text-xl font-semibold hidden sm:inline-block"><?= $page_subtitle ?? 'Forum Diskusi' ?></span> 
             </div> 
              
             <nav class="flex items-center gap-4"> 
+                <!-- User Profile -->
+                <div class="flex items-center gap-2 text-white">
+                    <div class="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center">
+                        <i data-lucide="user" class="w-4 h-4"></i>
+                    </div>
+                    <span class="text-sm font-medium hidden sm:inline-block"><?= esc($user_name ?? 'User') ?></span>
+                </div>
                 <a href="<?= url_to('logout') ?>" 
                    class="bg-[#7F5A83] text-white font-semibold text-sm px-5 py-2.5 
                           rounded-lg shadow-md hover:bg-[#9D6FA5] hover:shadow-xl hover:scale-105 transition-all flex items-center 
@@ -68,15 +75,18 @@ w-full h-16 flex items-center justify-center mt-10 shadow-inner">
             <form method="POST" action="<?= url_to('forum_create') ?>" class="p-6 space-y-5 text-black" id="formBuatForum">
                 <?= csrf_field() ?>
                 <div class="flex items-center"> 
-                    <label class="w-48 font-semibold">Nama Forum</label> 
+                    <label class="w-48 font-semibold">Nama Forum</label>
+                    <span class="mx-2">:</span>
                     <input type="text" name="nama" required class="border border-gray-300 px-3 py-2 rounded-md flex-grow"> 
                 </div> 
                 <div class="flex items-start"> 
-                    <label class="w-48 font-semibold mt-1">Deskripsi Forum</label> 
+                    <label class="w-48 font-semibold mt-1">Deskripsi Forum</label>
+                    <span class="mx-2 mt-1">:</span>
                     <textarea rows="4" name="deskripsi" required class="border border-gray-300 px-3 py-2 rounded-md flex-grow"></textarea> 
                 </div> 
                 <div class="flex items-center"> 
-                    <label class="w-48 font-semibold">Jenis Forum</label> 
+                    <label class="w-48 font-semibold">Jenis Forum</label>
+                    <span class="mx-2">:</span> 
                     <div class="flex items-center gap-8"> 
 
                         <label class="flex items-center 
@@ -95,7 +105,8 @@ Publik</label>
                     </p>
                 </div> 
                 <div class="flex items-center"> 
-                    <label class="w-48 font-semibold">Izinkan peserta upload media</label> 
+                    <label class="w-48 font-semibold">Izinkan peserta upload media</label>
+                    <span class="mx-2">:</span>
                     <div class="flex items-center gap-8"> 
 
                         <label class="flex items-center gap-1"><input type="radio" name="upload" value="ya" checked> Ya</label> 
@@ -383,6 +394,7 @@ transition">Gabung</button>
                 e.preventDefault();
                 
                 const forumId = btnGabungForum.getAttribute('data-forum-id');
+                const forumNama = btnGabungForum.getAttribute('data-forum-nama') || 'forum ini';
                 const isMember = btnGabungForum.getAttribute('data-is-member') === '1';
                 const isPrivate = btnGabungForum.getAttribute('data-is-private') === '1';
                 
@@ -397,13 +409,13 @@ transition">Gabung</button>
                     return;
                 }
                 
-                // Untuk forum publik, langsung redirect ke detail (forum publik bisa diakses tanpa join)
-                if (!isPrivate) {
-                    window.location.href = '<?= base_url('forum/') ?>' + forumId;
-                    return;
+                // Tampilkan konfirmasi sebelum bergabung
+                const confirmMessage = `Apakah Anda yakin ingin bergabung dengan forum "${forumNama}"?\n\nSetelah bergabung, forum ini akan muncul di tab "Forum Anda".`;
+                if (!confirm(confirmMessage)) {
+                    return; // User membatalkan
                 }
                 
-                // Untuk forum privat yang belum digabung, perlu join via API
+                // Untuk forum publik ATAU privat yang belum digabung, perlu join via API
                 // Tampilkan loading state
                 const originalText = btnGabungForum.innerHTML;
                 btnGabungForum.disabled = true;
@@ -411,7 +423,7 @@ transition">Gabung</button>
                 setTimeout(() => lucide.createIcons(), 50);
                 
                 try {
-                    // Join forum via AJAX
+                    // Join forum via AJAX - akan mendaftarkan user sebagai anggota forum
                     const response = await fetch('<?= base_url('forum/join/') ?>' + forumId, {
                         method: 'POST',
                         headers: {
@@ -426,8 +438,8 @@ transition">Gabung</button>
                         const result = await response.json();
                         
                         if (result.success) {
-                            // Success - redirect ke detail forum
-                            window.location.href = result.redirect_url || '<?= base_url('forum/') ?>' + forumId;
+                            // Success - redirect ke tab Forum Anda
+                            window.location.href = '<?= base_url('forum/list?tab=anda') ?>';
                         } else {
                             alert('Error: ' + (result.message || 'Gagal bergabung dengan forum'));
                             btnGabungForum.disabled = false;
@@ -435,8 +447,8 @@ transition">Gabung</button>
                             setTimeout(() => lucide.createIcons(), 50);
                         }
                     } else {
-                        // HTML response - redirect ke detail forum
-                        window.location.href = '<?= base_url('forum/') ?>' + forumId;
+                        // HTML response - redirect ke tab Forum Anda
+                        window.location.href = '<?= base_url('forum/list?tab=anda') ?>';
                     }
                 } catch (error) {
                     console.error('Error:', error);
